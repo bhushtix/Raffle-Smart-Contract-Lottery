@@ -1,0 +1,5 @@
+@chainlink/contracts/=lib/chainlink-brownie-contracts/contracts/
+chainlink-brownie-contracts/=lib/chainlink-brownie-contracts/contracts/src/v0.6/vendor/@arbitrum/nitro-contracts/src/
+forge-std/=lib/foundry-devops/lib/forge-std/src/
+foundry-devops/=lib/foundry-devops/
+@solmate/=lib/solmate/src/
