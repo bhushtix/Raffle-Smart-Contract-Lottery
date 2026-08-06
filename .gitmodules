@@ -6,3 +6,5 @@
 	url = https://github.com/smartcontractkit/chainlink-brownie-contracts
 [submodule "lib/solmate"]
 	path = lib/solmate
+[submodule "lib/forge-std"]
+	path = lib/forge-std

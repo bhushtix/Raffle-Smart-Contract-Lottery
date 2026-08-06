@@ -3,10 +3,12 @@ pragma solidity ^0.8.19;
 
 import {Script} from "forge-std/Script.sol";
 import {VRFCoordinatorV2Mock} from "@chainlink/contracts/src/v0.8/mocks/VRFCoordinatorV2Mock.sol"; 
+import {LinkToken} from "../test/mocks/LinkToken.sol";
 
 abstract contract CodeConstants {
     uint96 public constant MOCK_BASE_FEE = 0.25 ether;
     uint96 public constant MOCK_GAS_PRICE_LINK = 1e9;
+    int256 public constant MOCK_WEI_PER_UINT_LINK = 4e15;
     uint256 public constant ETH_SEPOLIA_CHAIN_ID = 11155111;
     uint256 public constant LOCAL_CHAIN_ID = 31337;
 }
@@ -72,6 +74,7 @@ contract HelperConfig is CodeConstants, Script{
         MOCK_BASE_FEE,
         MOCK_GAS_PRICE_LINK
     );
+    LinkToken linkToken = new LinkToken();
     vm.stopBroadcast();
 
     // 3. Assign real values to localNetworkConfig (entranceFee must be 0.01 ether!)
@@ -80,8 +83,10 @@ contract HelperConfig is CodeConstants, Script{
         interval: 30,
         vrfCoordinator: address(vrfCoordinatorMock),
         gasLane: 0x474e34a077df58807dbe9c96d3c009b23b3c6d0cce433e59bbf5b34f823bc56c,
+        callbackGasLimit: 500000,
         subscriptionId: 0,
-        callbackGasLimit: 500000
+        link: address(linkToken)
+        
     });
 
     // 4. Return the config (THIS CLEARS WARNING 6321 & 2018!)
