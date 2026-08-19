@@ -2,15 +2,14 @@
 pragma solidity ^0.8.19;
 
 // 1. Updated imports to use V2 (NOT V2Plus) matching your 1.1.1 version
-import {VRFConsumerBaseV2} from "@chainlink/contracts/src/v0.8/VRFConsumerBaseV2.sol";
-import {VRFCoordinatorV2Interface} from "@chainlink/contracts/src/v0.8/interfaces/VRFCoordinatorV2Interface.sol";
-
+import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
+import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
 /**
  * @title A sample raffle contract
  * @author Bhushan Pradeep
  * @notice This contract is for creating a very simple raffle
  */
-contract Raffle is VRFConsumerBaseV2 {
+contract Raffle is VRFConsumerBaseV2Plus {
     /*Errors*/
     error Raffle__SendMoreEthToEnterRaffle();
     error Raffle__TransferFailed();
@@ -37,16 +36,14 @@ contract Raffle is VRFConsumerBaseV2 {
 
 
     // Temporary VRF placeholder declarations so the compiler knows these exist
-    VRFCoordinatorV2Interface private immutable i_vrfCoordinator;
     bytes32 private immutable i_keyHash;
-    uint64 private immutable i_subscriptionId; // V2 uses uint64 for subId, not uint256!
-    uint16 private requestConfirmations = 3;
+    uint256 private immutable i_subscriptionId; 
     uint32 private immutable i_callbackGasLimit;
-    uint32 private numWords = 1;
-
+    
     /*Events*/
     event EntryInRaffle(address indexed player);
     event WinnerPicked(address indexed winner);
+    event RequestedRaffleWinner(uint256 indexed requestId);
 
     // Pass the coordinator address up to the parent contract's constructor
     constructor(
@@ -54,13 +51,12 @@ contract Raffle is VRFConsumerBaseV2 {
         uint256 interval,
         address vrfCoordinator,
         bytes32 gasLane,
-        uint64 subscriptionId,
+        uint256 subscriptionId,
         uint32 callbackGasLimit
-    ) VRFConsumerBaseV2(vrfCoordinator) {
+    ) VRFConsumerBaseV2Plus(vrfCoordinator) {
         i_entranceFee = entranceFee;
         i_interval = interval;
         s_lastTimeStamp = block.timestamp;
-        i_vrfCoordinator = VRFCoordinatorV2Interface(vrfCoordinator);
         i_keyHash = gasLane;
         i_subscriptionId = subscriptionId;
         i_callbackGasLimit = callbackGasLimit;
@@ -125,17 +121,27 @@ contract Raffle is VRFConsumerBaseV2 {
         // 2. Get the random number from Chainlink VRF
 
         // V2 uses the direct interface function call, not the V2Plus struct!
-        i_vrfCoordinator.requestRandomWords(
-            i_keyHash, i_subscriptionId, REQUEST_CONFIRMATIONS, i_callbackGasLimit, NUM_WORDS
-        );
+        VRFV2PlusClient.RandomWordsRequest memory request = VRFV2PlusClient.RandomWordsRequest({
+    keyHash: i_keyHash,
+    subId: i_subscriptionId,
+    requestConfirmations: REQUEST_CONFIRMATIONS,
+    callbackGasLimit: i_callbackGasLimit,
+    numWords: NUM_WORDS,
+    extraArgs: VRFV2PlusClient._argsToBytes(
+        VRFV2PlusClient.ExtraArgsV1({nativePayment: false})
+    )
+});
+
+uint256 requestId = s_vrfCoordinator.requestRandomWords(request);
+        emit RequestedRaffleWinner(requestId);
     }
 
     // Inheriting from VRFConsumerBaseV2 requires this function to compile successfully
     // CEI: Checks, Effects, Interactions pattern
     function fulfillRandomWords(
-        uint256 /*requestId*/,
-        uint256[] memory randomWords 
-    )
+    uint256 /*requestId*/,
+    uint256[] calldata randomWords 
+)
         internal
         override
     {
@@ -150,7 +156,7 @@ contract Raffle is VRFConsumerBaseV2 {
         s_recentWinner = recentWinner;
 
 
-        s_raffleState = RaffleState(0);
+        s_raffleState = RaffleState.OPEN;
         s_players = new address payable[](0);
         s_lastTimeStamp = block.timestamp; //Restart the timer for the next raffle
         emit WinnerPicked(recentWinner);
@@ -177,5 +183,13 @@ contract Raffle is VRFConsumerBaseV2 {
 
     function getPlayer(uint256 indexOfPlayer) external view returns(address) {
         return s_players[indexOfPlayer];
+    }
+
+    function getLastTimeStamp() external view returns(uint256) {
+        return s_lastTimeStamp;
+    }
+
+    function getRecentWinner() external view returns (address) {
+        return s_recentWinner;
     }
 }
