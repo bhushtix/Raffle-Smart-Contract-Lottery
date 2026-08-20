@@ -1,0 +1,15 @@
+# Build & Cache
+cache/
+out/
+broadcast/
+forge-build/
+
+# Environment variables
+.env
+
+# Dependencies
+lib/
+
+# IDE
+.vscode/
+.DS_Store
